@@ -1,34 +1,39 @@
-name: Build Android APK
+name: Build & Release Android APK
 
-# mainブランチへのプッシュ時、またはGitHub画面からの手動実行時にトリガー
 on:
   push:
     branches: [ main ]
+    tags:
+      - 'v*'
   workflow_dispatch:
+
+# Releasesへのファイル書き込み権限を付与
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-22.04
 
     steps:
-      # 1. リポジトリのコードを取得
+      # 1. ソースコードの取得
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      # 2. Python 3.10 のセットアップ
+      # 2. Python環境のセットアップ
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
 
-      # 3. Java 17 (JDK) のセットアップ (Androidビルドに必須)
+      # 3. Java 17 のセットアップ
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      # 4. Linuxビルド用依存パッケージのインストール
+      # 4. ビルド用依存ツールのインストール
       - name: Install System Dependencies
         run: |
           sudo apt-get update
@@ -49,22 +54,32 @@ jobs:
             ccache \
             libltdl-dev
 
-      # 5. Buildozer & Cython のインストール
-      - name: Install Python Build Tools
+      # 5. Buildozerのインストール
+      - name: Install Build Tools
         run: |
           python -m pip install --upgrade pip
           pip install --upgrade "cython<3.0.0" buildozer virtualenv
 
-      # 6. Buildozer による APK ビルド実行 (デバッグビルド)
+      # 6. APKのビルド
       - name: Build with Buildozer
         run: |
-          # Android SDK ライセンスの自動承諾を有効にしてビルド
           yes | buildozer android debug
 
-      # 7. 生成された APK ファイルを GitHub の画面からダウンロードできるように保存
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+      # 7. 生成されたAPKファイル名の整形（わかりやすい名前に変更）
+      - name: Prepare APK for Release
+        run: |
+          mkdir -p release_assets
+          cp bin/*.apk release_assets/YTDownloaderPro.apk
+
+      # 8. GitHub Releases へ APK を自動アップロード・公開
+      - name: Create GitHub Release and Upload APK
+        uses: softprops/action-gh-release@v2
         with:
-          name: YTDownloaderPro-APK
-          path: bin/*.apk
-          if-no-files-found: error
+          tag_name: latest
+          name: "YTDownloader Pro 最新リリース"
+          body: |
+            ## 📱 Android版 YTDownloader Pro
+            
+            下の **`YTDownloaderPro.apk`** をタップしてスマホにダウンロード＆インストールしてください。
+            
+            ### ✨
