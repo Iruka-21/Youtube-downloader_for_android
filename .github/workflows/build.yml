@@ -3,11 +3,8 @@ name: Build & Release Android APK
 on:
   push:
     branches: [ main ]
-    tags:
-      - 'v*'
   workflow_dispatch:
 
-# Releasesへのファイル書き込み権限を付与
 permissions:
   contents: write
 
@@ -16,70 +13,49 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      # 1. ソースコードの取得
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      # 2. Python環境のセットアップ
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
 
-      # 3. Java 17 のセットアップ
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      # 4. ビルド用依存ツールのインストール
       - name: Install System Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            git \
-            zip \
-            unzip \
-            autoconf \
-            libtool \
-            pkg-config \
-            zlib1g-dev \
-            libncurses5-dev \
-            libncursesw5-dev \
-            libtinfo5 \
-            cmake \
-            libffi-dev \
-            libssl-dev \
-            ccache \
-            libltdl-dev
+            git zip unzip autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 \
+            cmake libffi-dev libssl-dev ccache libltdl-dev
 
-      # 5. Buildozerのインストール
       - name: Install Build Tools
         run: |
           python -m pip install --upgrade pip
           pip install --upgrade "cython<3.0.0" buildozer virtualenv
 
-      # 6. APKのビルド
       - name: Build with Buildozer
         run: |
           yes | buildozer android debug
 
-      # 7. 生成されたAPKファイル名の整形（わかりやすい名前に変更）
-      - name: Prepare APK for Release
+      - name: Check APK Output
         run: |
+          ls -la bin/
           mkdir -p release_assets
           cp bin/*.apk release_assets/YTDownloaderPro.apk
 
-      # 8. GitHub Releases へ APK を自動アップロード・公開
-      - name: Create GitHub Release and Upload APK
+      - name: Upload to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: "YTDownloader Pro 最新リリース"
-          body: |
-            ## 📱 Android版 YTDownloader Pro
-            
-            下の **`YTDownloaderPro.apk`** をタップしてスマホにダウンロード＆インストールしてください。
-            
-            ### ✨
+          tag_name: "v1.1.0"
+          name: "YTDownloader Pro v1.1.0"
+          body: "Android用 APKファイルです。下の `YTDownloaderPro.apk` をタップしてインストールしてください。"
+          files: release_assets/YTDownloaderPro.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
